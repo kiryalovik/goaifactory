@@ -16,12 +16,14 @@ npm install
 npm run dev   # http://localhost:5173, proxies /ws to localhost:8080
 ```
 
-Production-style run:
+Production-style run (the built React app is embedded into the Go binary):
 
 ```bash
 cd web && npm run build
 cd .. && go run ./cmd/server   # http://localhost:8080
 ```
+
+Configure the server port with `PORT` (default `8080`), e.g. `PORT=9090 go run ./cmd/server` or `PORT=9090 make run`.
 
 ## Key Features
 
@@ -47,6 +49,22 @@ Then send a command:
 ```
 
 The server responds with a full state frame where the glider is centered and `generation` is reset to `0`.
+
+## Quick Commands
+
+| Command | Description |
+|---------|-------------|
+| `make install` | Install Go and frontend dependencies |
+| `make dev` | Run Go backend and Vite dev server together |
+| `make run` | Build frontend + backend (embedded React) and serve in foreground |
+| `make start` | Build everything and run the server in the background |
+| `make stop` | Stop processes started by `make run`, `make start`, or `make dev` |
+| `make build` | Build `web/dist` and `bin/goaifactory` with embedded frontend |
+| `make test` | Run backend (`go test -race`) and frontend (Vitest) tests |
+| `make lint` | Run `go vet` and frontend TypeScript typecheck |
+| `make clean` | Remove build artifacts |
+
+Run `make help` for all available targets.
 
 ## Documentation
 

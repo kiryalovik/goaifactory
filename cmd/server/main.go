@@ -2,10 +2,11 @@ package main
 
 import (
 	"errors"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
-	"path/filepath"
+	"path"
 	"strings"
 	"time"
 
@@ -14,9 +15,8 @@ import (
 	"github.com/kiryalovik/goaifactory/internal/repository"
 	"github.com/kiryalovik/goaifactory/internal/route"
 	"github.com/kiryalovik/goaifactory/internal/service"
+	"github.com/kiryalovik/goaifactory/web"
 )
-
-const defaultStaticDir = "web/dist"
 
 func main() {
 	logLevelName := strings.ToLower(strings.TrimSpace(os.Getenv("LOG_LEVEL")))
@@ -32,10 +32,6 @@ func main() {
 
 	addr := resolveAddr()
 	allowedOrigins := parseAllowedOrigins(os.Getenv("ALLOWED_ORIGINS"))
-	staticDir := strings.TrimSpace(os.Getenv("STATIC_DIR"))
-	if staticDir == "" {
-		staticDir = defaultStaticDir
-	}
 
 	repo := repository.NewInMemorySimulationRepository(logger)
 	gameService := service.NewGameService(repo, logger)
@@ -46,12 +42,12 @@ func main() {
 	mux := http.NewServeMux()
 	route.Register(mux, wsController)
 
-	servedStatic := registerStaticRoutes(mux, staticDir, logger)
+	embeddedFrontend := registerStaticRoutes(mux, web.DistFS(), logger)
 
 	logger.Info("[server] starting",
 		"addr", addr,
 		"log_level", logLevelName,
-		"static_dir", servedStatic,
+		"embedded_frontend", embeddedFrontend,
 		"allowed_origins", allowedOrigins,
 	)
 
@@ -66,6 +62,7 @@ func main() {
 	}
 }
 
+// resolveAddr resolves the listen address from ADDR, then PORT, defaulting to :8080.
 func resolveAddr() string {
 	if addr := strings.TrimSpace(os.Getenv("ADDR")); addr != "" {
 		return addr
@@ -105,36 +102,40 @@ func parseAllowedOrigins(raw string) []string {
 	return origins
 }
 
-func registerStaticRoutes(mux *http.ServeMux, staticDir string, logger *slog.Logger) string {
-	absDir, err := filepath.Abs(staticDir)
+// registerStaticRoutes serves the embedded frontend assets with an index.html
+// fallback for client-side routes. It returns false when no index is embedded.
+func registerStaticRoutes(mux *http.ServeMux, assets fs.FS, logger *slog.Logger) bool {
+	indexHTML, err := fs.ReadFile(assets, "index.html")
 	if err != nil {
-		logger.Warn("[server] static directory path invalid, static serving disabled",
-			"static_dir", staticDir,
+		logger.Warn("[server] embedded frontend assets not built; static serving disabled",
 			"error", err,
+			"hint", "run 'make build-web' before building the Go binary",
 		)
-		return ""
+		return false
 	}
 
-	info, err := os.Stat(absDir)
-	if err != nil || !info.IsDir() {
-		logger.Info("[server] static directory not found, static serving disabled", "static_dir", absDir)
-		return ""
-	}
-
-	indexPath := filepath.Join(absDir, "index.html")
-	fileServer := http.FileServer(http.Dir(absDir))
+	fileServer := http.FileServer(http.FS(assets))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/ws" {
 			http.NotFound(w, r)
 			return
 		}
-		if _, err := os.Stat(filepath.Join(absDir, filepath.Clean(r.URL.Path))); err != nil {
-			http.ServeFile(w, r, indexPath)
-			return
+
+		assetPath := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		if assetPath != "" {
+			if info, statErr := fs.Stat(assets, assetPath); statErr == nil && !info.IsDir() {
+				fileServer.ServeHTTP(w, r)
+				return
+			}
 		}
-		fileServer.ServeHTTP(w, r)
+
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		if _, writeErr := w.Write(indexHTML); writeErr != nil {
+			logger.Error("[server] failed to write embedded index", "error", writeErr)
+		}
 	})
 
-	logger.Debug("[server] static routes registered", "static_dir", absDir)
-	return absDir
+	logger.Debug("[server] embedded static routes registered", "assets_root", "web/dist")
+	return true
 }

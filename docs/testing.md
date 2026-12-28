@@ -2,6 +2,8 @@
 
 # Testing
 
+Convenience targets: `make test` runs both backend and frontend suites, `make test-backend`, `make test-frontend`, and `make test-cover` run them individually (coverage writes `coverage.html`). `make lint` runs Go vet + TypeScript typecheck, and `make ci` runs lint, both test suites, and the production build.
+
 ## Backend Tests
 
 ```bash

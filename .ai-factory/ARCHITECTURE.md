@@ -36,6 +36,7 @@ The project uses Layered Architecture: horizontal layers with strict downward de
 │   └── util/
 │       └── ...                        # Shared non-business helpers
 └── web/                               # React + Vite frontend
+    ├── embed.go                       # go:embed wrapper for built web/dist assets served by the Go binary
     ├── src/
     │   ├── components/                # Presentational and container UI components
     │   ├── hooks/

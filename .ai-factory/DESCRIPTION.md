@@ -26,7 +26,7 @@ A real-time web application with a React single-page frontend and a Go backend. 
 - A hub/connection manager owns connected clients and broadcasts messages safely under synchronization primitives.
 - Application state is stored in memory (guarded maps/structs) and is not persisted across restarts.
 - The React frontend connects to the WebSocket endpoint, maintains connection state, and reconnects on disconnect.
-- In production the Go server can serve the built frontend assets alongside the WebSocket endpoint.
+- The Go binary embeds the built frontend assets (`web/dist`) via `go:embed` and serves them alongside the WebSocket endpoint; the listen port is configured through `ADDR`/`PORT` environment variables.
 
 ## Non-Functional Requirements
 

@@ -12,7 +12,8 @@ route ──> controller ──> service ──> repository ──> in-memory st
 
 | Layer | Path | Responsibility |
 |-------|------|----------------|
-| Composition root | `cmd/server/main.go` | Reads env config, constructs repository → service → hub → controller → routes, serves `/ws` and optional static assets |
+| Composition root | `cmd/server/main.go` | Reads env config, constructs repository → service → hub → controller → routes, serves `/ws` and embedded frontend assets |
+| Embedded assets | `web/embed.go` | Embeds built `web/dist` via `go:embed`; `main` serves the assets from memory with SPA fallback |
 | Route | `internal/route/routes.go` | Registers the `/ws` endpoint |
 | Controller | `internal/controller/websocket_controller.go` | Upgrades connection, reads/decodes/validates JSON, dispatches one service call, sends `state`/`error` frames |
 | Hub | `internal/controller/hub.go` | Registers connections, serializes per-connection writes through a buffered channel + writer goroutine, supports send/broadcast |
@@ -33,21 +34,23 @@ Dependency rules:
 ## Frontend Structure
 
 ```text
-web/src/
-├── main.tsx                  # React entry point, logs [app] mounted
-├── App.tsx                   # Console layout, header stats, control wiring
-├── components/
-│   ├── GameCanvas.tsx        # Canvas renderer for full-grid state
-│   └── ControlPanel.tsx      # Run/pause, speed, rule, border, size, pattern, refill
-├── constants/simulation.ts   # Rule/pattern/size catalogs mirroring backend
-├── hooks/
-│   ├── useWebSocket.ts       # Connection lifecycle wrapper (client + status + send)
-│   └── useSimulation.ts      # Latest state, timer pacing, control commands
-├── services/websocketClient.ts # Connect, send, JSON validation, auto-reconnect with backoff
-├── styles/console.css        # Phosphor-green console theme and responsive layout
-├── types/messages.ts         # TypeScript DTOs mirroring Go JSON field names
-├── utils/logger.ts           # Configurable console logger
-└── test/                     # Vitest setup and fake WebSocket helper
+web/
+├── embed.go                  # go:embed wrapper for built web/dist assets
+└── src/
+    ├── main.tsx              # React entry point, logs [app] mounted
+    ├── App.tsx               # Console layout, header stats, control wiring
+    ├── components/
+    │   ├── GameCanvas.tsx    # Canvas renderer for full-grid state
+    │   └── ControlPanel.tsx  # Run/pause, speed, rule, border, size, pattern, refill
+    ├── constants/simulation.ts # Rule/pattern/size catalogs mirroring backend
+    ├── hooks/
+    │   ├── useWebSocket.ts   # Connection lifecycle wrapper (client + status + send)
+    │   └── useSimulation.ts  # Latest state, timer pacing, control commands
+    ├── services/websocketClient.ts # Connect, send, JSON validation, auto-reconnect with backoff
+    ├── styles/console.css    # Phosphor-green console theme and responsive layout
+    ├── types/messages.ts     # TypeScript DTOs mirroring Go JSON field names
+    ├── utils/logger.ts       # Configurable console logger
+    └── test/                 # Vitest setup and fake WebSocket helper
 ```
 
 Frontend dependency flow: components → hooks → WebSocket client service → shared types. Components never open raw `WebSocket` connections.

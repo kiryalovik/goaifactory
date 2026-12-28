@@ -52,9 +52,11 @@ A real-time web application with a React + Vite single-page frontend and a Go ba
 │       ├── game.go      # Grid, cell, border, rule, pattern, simulation entities
 │       └── message.go   # Protocol request/response/error DTOs
 ├── web/
+│   ├── embed.go         # go:embed wrapper for built web/dist assets
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.ts
+│   ├── dist/.gitkeep    # keeps embed directory present before frontend build
 │   └── src/
 │       ├── main.tsx     # Frontend entry point
 │       ├── App.tsx      # Layout, stats, and control wiring
@@ -66,6 +68,7 @@ A real-time web application with a React + Vite single-page frontend and a Go ba
 │       ├── types/       # Shared message DTO types
 │       └── utils/       # Configurable frontend logger
 ├── AGENTS.md            # Project map and agent rules
+├── Makefile             # Build, dev, test, lint, and clean targets
 ├── .gitignore
 └── opencode.json        # OpenCode MCP server configuration
 ```
@@ -77,7 +80,9 @@ A real-time web application with a React + Vite single-page frontend and a Go ba
 | `cmd/server/main.go` | Go composition root, env config, `/ws` + static serving |
 | `internal/route/routes.go` | WebSocket route registration |
 | `web/src/main.tsx` | React entry point |
+| `web/embed.go` | Embeds built `web/dist` into the Go binary |
 | `web/package.json` | Frontend scripts (`dev`, `build`, `test`) |
+| `Makefile` | Build automation (`make help` lists all targets) |
 | `opencode.json` | MCP server configuration for OpenCode |
 | `.ai-factory/config.yaml` | AI Factory language, workflow, git, and path settings |
 | `.ai-factory/DESCRIPTION.md` | Project overview, features, and tech stack |
@@ -102,6 +107,24 @@ A real-time web application with a React + Vite single-page frontend and a Go ba
 | `AGENTS.md` | Project map and rules for AI agents |
 | `.ai-factory/DESCRIPTION.md` | Project description and tech stack |
 | `.ai-factory/ARCHITECTURE.md` | Architecture guidelines and folder structure |
+
+## Build & Development Commands
+
+This project uses a root `Makefile` for build automation.
+
+Common commands:
+- `make install` — install Go modules and frontend dependencies
+- `make dev` — run Go backend and Vite dev server together
+- `make run` — build everything (embedded React) and serve in foreground (`PORT=9090 make run` to override)
+- `make start` — build everything and start the server in the background (logs: `.run/server.log`)
+- `make stop` — stop processes started by `make run`, `make start`, or `make dev`
+- `make build` — build frontend assets + Go binary with embedded frontend
+- `make test` — run backend and frontend tests
+- `make lint` — run `go vet` and TypeScript typecheck
+- `make ci` — run lint, tests, and build
+- `make clean` — remove build artifacts
+
+Run `make help` for all available targets.
 
 ## Agent Rules
 

@@ -230,7 +230,6 @@ button:hover:not(:disabled) {
 }
 
 button:focus-visible,
-select:focus-visible,
 input[type="range"]:focus-visible {
   outline: 1px solid var(--green);
   outline-offset: 1px;
@@ -252,7 +251,6 @@ button.primary:hover:not(:disabled) {
   box-shadow: 0 0 12px rgba(57, 255, 20, 0.6);
 }
 
-select,
 input[type="range"] {
   font-family: var(--mono);
   font-size: 12px;
@@ -264,13 +262,99 @@ input[type="range"] {
   width: 100%;
 }
 
-select:focus {
-  border-color: var(--green-dim);
+/* ---- custom stylized dropdown ---- */
+.cselect {
+  position: relative;
+  width: 100%;
 }
 
-select:disabled {
+.cselect-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0.5px;
+  color: var(--green-bright);
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border);
+  padding: 7px 9px;
+}
+
+.cselect .cselect-trigger:hover:not(:disabled) {
+  background: var(--green-dark);
+  border-color: var(--green-dim);
+  box-shadow: 0 0 8px rgba(57, 255, 20, 0.25);
+}
+
+.cselect.open .cselect-trigger {
+  border-color: var(--green);
+  box-shadow: 0 0 10px rgba(57, 255, 20, 0.4);
+}
+
+.cselect-trigger:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.cselect-arrow {
+  color: var(--green);
+  line-height: 1;
+  transition: transform 0.15s;
+}
+
+.cselect.open .cselect-arrow {
+  transform: rotate(180deg);
+}
+
+.cselect-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: var(--bg-panel-2);
+  border: 1px solid var(--green-dim);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.7),
+    0 0 12px rgba(57, 255, 20, 0.2);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.cselect-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0.5px;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 7px 9px;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: none;
+}
+
+.cselect-option + .cselect-option {
+  border-top: 1px solid rgba(29, 74, 29, 0.4);
+}
+
+.cselect .cselect-option:hover,
+.cselect-option.active {
+  background: var(--green-dark);
+  color: var(--green-bright);
+  text-shadow: 0 0 5px var(--green);
+  box-shadow: none;
+}
+
+.cselect-option:focus-visible {
+  outline: none;
 }
 
 input[type="range"] {

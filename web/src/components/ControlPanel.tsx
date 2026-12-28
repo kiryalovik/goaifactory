@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+
 import {
   BORDER_OPTIONS,
   DEFAULT_BORDER,
@@ -14,6 +16,26 @@ import type {
   StateMessage,
 } from "../types/messages";
 import { logger } from "../utils/logger";
+import { StyledSelect, type StyledSelectOption } from "./StyledSelect";
+
+const RULE_SELECT_OPTIONS: StyledSelectOption[] = RULE_CATALOG.map((rule) => ({
+  value: rule.code,
+  label: `${rule.name} (${rule.code})`,
+}));
+
+const BORDER_SELECT_OPTIONS: StyledSelectOption[] = BORDER_OPTIONS.map(
+  (option) => ({
+    value: option.value,
+    label: option.label,
+  }),
+);
+
+const PATTERN_SELECT_OPTIONS: StyledSelectOption[] = PATTERN_CATALOG.map(
+  (pattern) => ({
+    value: pattern.key,
+    label: pattern.name,
+  }),
+);
 
 export interface ControlPanelProps {
   state: StateMessage | null;
@@ -51,12 +73,19 @@ export function ControlPanel({
   const borderValue = state?.border ?? DEFAULT_BORDER;
   const patternValue = state?.pattern ?? DEFAULT_PATTERN;
   const sizeValue = state ? `${state.width}` : "60";
+  const fieldWidth = state?.width;
 
-  const sizeValues: number[] = [...FIELD_SIZES];
-  if (state && !sizeValues.includes(state.width)) {
-    sizeValues.push(state.width);
-    sizeValues.sort((a, b) => a - b);
-  }
+  const sizeOptions = useMemo<StyledSelectOption[]>(() => {
+    const sizeValues: number[] = [...FIELD_SIZES];
+    if (fieldWidth !== undefined && !sizeValues.includes(fieldWidth)) {
+      sizeValues.push(fieldWidth);
+      sizeValues.sort((a, b) => a - b);
+    }
+    return sizeValues.map((size) => ({
+      value: `${size}`,
+      label: `${size} × ${size}`,
+    }));
+  }, [fieldWidth]);
 
   let statusLabel = connectionStatus.toUpperCase();
   if (connected) {
@@ -128,19 +157,14 @@ export function ControlPanel({
 
       <h2>Rule</h2>
       <div className="group">
-        <select
+        <StyledSelect
           id="rule-select"
-          aria-label="Rule"
+          ariaLabel="Rule"
           value={ruleValue}
-          onChange={(event) => handleRuleChange(event.target.value)}
+          options={RULE_SELECT_OPTIONS}
+          onChange={handleRuleChange}
           disabled={controlsDisabled}
-        >
-          {RULE_CATALOG.map((rule) => (
-            <option key={rule.code} value={rule.code}>
-              {rule.name} ({rule.code})
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <h2>Speed</h2>
@@ -163,53 +187,38 @@ export function ControlPanel({
 
       <h2>Border</h2>
       <div className="group">
-        <select
+        <StyledSelect
           id="border-select"
-          aria-label="Border"
+          ariaLabel="Border"
           value={borderValue}
-          onChange={(event) => handleBorderChange(event.target.value)}
+          options={BORDER_SELECT_OPTIONS}
+          onChange={handleBorderChange}
           disabled={controlsDisabled}
-        >
-          {BORDER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <h2>Field size</h2>
       <div className="group">
-        <select
+        <StyledSelect
           id="size-select"
-          aria-label="Field size"
+          ariaLabel="Field size"
           value={sizeValue}
-          onChange={(event) => handleSizeChange(event.target.value)}
+          options={sizeOptions}
+          onChange={handleSizeChange}
           disabled={controlsDisabled}
-        >
-          {sizeValues.map((size) => (
-            <option key={size} value={`${size}`}>
-              {size} × {size}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <h2>Pattern</h2>
       <div className="group">
-        <select
+        <StyledSelect
           id="pattern-select"
-          aria-label="Pattern"
+          ariaLabel="Pattern"
           value={patternValue}
-          onChange={(event) => handlePatternChange(event.target.value)}
+          options={PATTERN_SELECT_OPTIONS}
+          onChange={handlePatternChange}
           disabled={controlsDisabled}
-        >
-          {PATTERN_CATALOG.map((pattern) => (
-            <option key={pattern.key} value={pattern.key}>
-              {pattern.name}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <div className="status">

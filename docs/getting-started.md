@@ -37,6 +37,8 @@ Open `http://localhost:5173`. Vite proxies `/ws` to `ws://localhost:8080`, so th
 
 ## Build and Serve the Frontend from Go
 
+The Go server embeds `web/dist` at compile time using `go:embed`, so the compiled binary serves the React app from memory with no static directory needed at runtime. Build the frontend before building the Go binary (or let `make build` / `make run` do both):
+
 ```bash
 cd web
 npm run build
@@ -44,7 +46,31 @@ cd ..
 go run ./cmd/server
 ```
 
-Now open `http://localhost:8080`. The Go server serves `web/dist/index.html`, hashed assets from `/assets`, and the WebSocket endpoint at `/ws`.
+Now open `http://localhost:8080`. The Go binary serves the embedded `index.html`, hashed assets from `/assets`, and the WebSocket endpoint at `/ws`.
+
+Set the listen port with `PORT` (default `8080`):
+
+```bash
+PORT=9090 go run ./cmd/server
+# or
+PORT=9090 make run
+```
+
+## Make Shortcuts
+
+| Command | What it does |
+|---------|--------------|
+| `make install` | Download Go modules and install frontend dependencies |
+| `make dev` | Run the Go backend and Vite dev server together (`Ctrl-C` stops both) |
+| `make run` | Build `web/dist` + embed it into `bin/goaifactory`, then serve in foreground |
+| `make start` | Build everything and start the server in the background (logs: `.run/server.log`) |
+| `make stop` | Stop processes started by `make run`, `make start`, or `make dev` |
+| `make build` | Build frontend assets and Go binary with embedded frontend |
+| `make test` | Run Go tests (with `-race`) and frontend Vitest tests |
+| `make lint` | Run `go vet` and TypeScript typecheck |
+| `make clean` | Remove `bin/`, `web/dist/`, and coverage reports |
+
+Run `make help` to list every target. Override settings inline when needed, for example `PORT=9090 make run` or `make dev-backend` / `make dev-frontend` separately.
 
 ## Verify It Works
 

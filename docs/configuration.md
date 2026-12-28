@@ -7,10 +7,13 @@
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, or `error`; unknown values fall back to `info`. Logs are structured JSON to stdout. |
-| `ADDR` | `:8080` | Listen address; takes precedence over `PORT`. |
+| `ADDR` | `:8080` | Listen address (host:port); takes precedence over `PORT`. |
 | `PORT` | `8080` | Listen port when `ADDR` is unset (server listens on `:<PORT>`). |
-| `STATIC_DIR` | `web/dist` | Directory served for static frontend assets and SPA fallback. If missing, static serving is disabled and only `/ws` is available. |
 | `ALLOWED_ORIGINS` | empty | Comma-separated extra origins allowed for WebSocket upgrades (e.g. `https://app.example.com,http://localhost:5173`). |
+
+The built React frontend is embedded into the Go binary at compile time via `go:embed`; there is no runtime static-directory setting. Run `make build` or `make run` (or build `web/dist` before `go build`) so the embedded assets include the latest frontend.
+
+The root `Makefile` loads a `.env` file if present and exports its variables to recipes, so `PORT=9090` in `.env` works with `make run` / `make dev`.
 
 ### Origin Validation
 
@@ -33,7 +36,7 @@ Vite exposes only variables prefixed with `VITE_` to the browser. Set them in yo
 
 ## Development Proxy
 
-`web/vite.config.ts` proxies `/ws` from the Vite dev server (`http://localhost:5173`) to `ws://localhost:8080` with WebSocket support. If your backend listens elsewhere, either set `PORT` differently and update the proxy target in `vite.config.ts`, or point the frontend directly at the backend with `VITE_WS_URL=ws://localhost:<port>/ws`.
+`web/vite.config.ts` proxies `/ws` from the Vite dev server (`http://localhost:5173`) to the Go backend with WebSocket support. The proxy target uses `BACKEND_PORT`, then `PORT`, defaulting to `8080`, so `PORT=9090 make dev` routes the dev WebSocket to the same port as the backend. You can also point the frontend directly at a backend URL with `VITE_WS_URL=ws://localhost:<port>/ws`.
 
 ## Examples
 
