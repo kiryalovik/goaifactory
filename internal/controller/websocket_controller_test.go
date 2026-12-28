@@ -222,6 +222,38 @@ func TestWebSocketInitialStateAndControls(t *testing.T) {
 	}
 }
 
+func TestWebSocketStateCellsEncodeAsNumericArray(t *testing.T) {
+	env := newTestEnv(t)
+	conn := dial(t, env.wsURL, nil)
+
+	payload := readFrame(t, conn)
+	var raw struct {
+		Type   string          `json:"type"`
+		Width  int             `json:"width"`
+		Height int             `json:"height"`
+		Cells  json.RawMessage `json:"cells"`
+	}
+	if err := json.Unmarshal(payload, &raw); err != nil {
+		t.Fatalf("decode state frame: %v", err)
+	}
+	if raw.Type != model.MessageTypeState {
+		t.Fatalf("frame type = %q, want state", raw.Type)
+	}
+
+	var cells []int
+	if err := json.Unmarshal(raw.Cells, &cells); err != nil {
+		t.Fatalf("cells must encode as a numeric array, got %s: %v", string(raw.Cells), err)
+	}
+	if len(cells) != raw.Width*raw.Height {
+		t.Errorf("cells len = %d, want %d", len(cells), raw.Width*raw.Height)
+	}
+	for i, cell := range cells {
+		if cell != 0 && cell != 1 {
+			t.Fatalf("cell %d = %d, want 0 or 1", i, cell)
+		}
+	}
+}
+
 func TestWebSocketInvalidPayloads(t *testing.T) {
 	env := newTestEnv(t)
 	conn := dial(t, env.wsURL, nil)

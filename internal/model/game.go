@@ -7,8 +7,9 @@ import (
 	"strings"
 )
 
-// Cell represents a single grid cell state.
-type Cell uint8
+// Cell represents a single grid cell state. It uses int (not uint8) so that
+// JSON encoding produces a numeric array instead of a base64 byte string.
+type Cell int
 
 const (
 	CellDead  Cell = 0

@@ -156,11 +156,11 @@ Design reference: `web/frontend-mockup.html` — console/phosphor style, layout 
   - Logging: DEBUG on timer ticks and state application
 
 ### Phase 7: Integration, Frontend Tests, and Docs
-- [ ] Task 17: Write frontend unit tests
+- [x] Task 17: Write frontend unit tests
   - Files: `web/src/hooks/useSimulation.test.ts`, `web/src/services/websocketClient.test.ts`, `web/src/components/GameCanvas.test.tsx`
   - Cover hook state updates, client reconnect/send, canvas draw calls
   - Logging: INFO on test creation/execution
-- [ ] Task 18: Verify end-to-end integration
+- [x] Task 18: Verify end-to-end integration
   - Files: any fixes across `internal/**` and `web/src/**`
   - Run backend + built frontend; verify protocol round-trips, all controls, reconnect-from-fresh; fix defects found
   - Logging: INFO on verification steps; DEBUG on failures
