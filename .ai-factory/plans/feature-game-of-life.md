@@ -142,15 +142,15 @@ Open questions resolved by user-approved defaults (planning decisions; confirmed
 
 ### Phase 6: Frontend UI
 Design reference: `web/frontend-mockup.html` — console/phosphor style, layout (field left/center, panel right), and control inventory to mirror.
-- [ ] Task 14: Implement canvas renderer
+- [x] Task 14: Implement canvas renderer
   - Files: `web/src/components/GameCanvas.tsx`
   - HTML canvas drawing the full grid from `state`, phosphor-green cells on dark background, responsive cell sizing
   - Logging: DEBUG on frame render (throttled)
-- [ ] Task 15: Implement control panel
+- [x] Task 15: Implement control panel
   - Files: `web/src/components/ControlPanel.tsx`
   - Run/pause toggle, rule select (`Name (code)`), speed, border, size, pattern select (random default + presets)
   - Logging: INFO on control change (which command was sent)
-- [ ] Task 16: Assemble app, run/pause timer, and console styling
+- [x] Task 16: Assemble app, run/pause timer, and console styling
   - Files: `web/src/App.tsx`, `web/src/styles/console.css`
   - Layout (field left/center, panel right), timer pacing `step` at chosen speed, console/phosphor theme
   - Logging: DEBUG on timer ticks and state application

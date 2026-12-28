@@ -1,6 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import App from "./App";
+import "./styles/console.css";
+
 console.info("[app] mounted");
 
 const rootElement = document.getElementById("root");
@@ -10,6 +13,6 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <div>GAME OF LIFE — CONSOLE</div>
+    <App />
   </StrictMode>,
 );
