@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Game of Life — Console (Design Mockup)</title>
+<style>
+  :root {
+    --bg: #050805;
+    --bg-panel: #0a110a;
+    --bg-panel-2: #0d160d;
+    --green: #39ff14;
+    --green-bright: #7dff7d;
+    --green-dim: #1d7a1d;
+    --green-dark: #0f2f0f;
+    --green-faint: #123312;
+    --text: #b8ffb8;
+    --text-dim: #5f9f5f;
+    --border: #1d4a1d;
+    --mono: "SF Mono", "Menlo", "Consolas", "Courier New", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    /* subtle CRT scanlines */
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.22) 0px,
+        rgba(0, 0, 0, 0.22) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+  }
+
+  /* ---- Terminal window chrome ---- */
+  .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+  }
+  .dots { display: flex; gap: 6px; }
+  .dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.5);
+  }
+  .dot.red    { background: #ff5f56; }
+  .dot.yellow { background: #ffbd2e; }
+  .dot.green  { background: #27c93f; }
+  .titlebar .title {
+    margin-left: 8px;
+    color: var(--green-bright);
+    letter-spacing: 1px;
+    text-shadow: 0 0 6px var(--green);
+  }
+  .titlebar .tag {
+    margin-left: auto;
+    color: var(--text-dim);
+    font-size: 11px;
+  }
+
+  /* ---- Main layout ---- */
+  .main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  /* ---- Field (canvas) area ---- */
+  .field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 16px;
+    gap: 12px;
+  }
+  .field-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+  .field-header .stat b {
+    color: var(--green-bright);
+    font-weight: 700;
+    text-shadow: 0 0 5px var(--green);
+  }
+  .canvas-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    border: 1px solid var(--border);
+    background:
+      radial-gradient(ellipse at center, rgba(57,255,20,0.05) 0%, transparent 70%),
+      var(--bg-panel-2);
+    position: relative;
+    overflow: hidden;
+  }
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;       /* scale the grid up to fill the area, keep square */
+    /* phosphor glow on the whole frame */
+    filter: drop-shadow(0 0 5px rgba(57, 255, 20, 0.55));
+    image-rendering: pixelated; /* crisp cells when upscaled */
+  }
+  .canvas-wrap::after {
+    /* vignette */
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.7);
+  }
+
+  /* ---- Control panel ---- */
+  .panel {
+    width: 320px;
+    flex-shrink: 0;
+    border-left: 1px solid var(--border);
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+    overflow-y: auto;
+  }
+  .panel h2 {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--green);
+    text-shadow: 0 0 6px var(--green-dim);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .group { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row.grow > * { flex: 1; }
+
+  label { color: var(--text-dim); font-size: 11px; letter-spacing: 0.5px; }
+
+  button {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--green-bright);
+    background: var(--green-dark);
+    border: 1px solid var(--green-dim);
+    padding: 7px 10px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: background 0.12s, box-shadow 0.12s;
+  }
+  button:hover {
+    background: var(--green-faint);
+    box-shadow: 0 0 8px rgba(57, 255, 20, 0.4);
+  }
+  button.primary {
+    background: var(--green-dim);
+    color: #050805;
+    font-weight: 700;
+    border-color: var(--green);
+  }
+  button.primary:hover { box-shadow: 0 0 12px rgba(57, 255, 20, 0.6); }
+
+  select, input[type="range"] {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--green-bright);
+    background: var(--bg-panel-2);
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    outline: none;
+    width: 100%;
+  }
+  select:focus { border-color: var(--green-dim); }
+  input[type="range"] {
+    -webkit-appearance: none;
+    height: 4px;
+    padding: 0;
+    background: var(--green-dark);
+    border: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: var(--green);
+    border: 1px solid var(--green-bright);
+    box-shadow: 0 0 6px rgba(57, 255, 20, 0.7);
+    cursor: pointer;
+  }
+  .speed-val { color: var(--green-bright); min-width: 30px; text-align: right; }
+
+  /* ---- custom stylized dropdown ---- */
+  .cselect { position: relative; width: 100%; }
+  .cselect-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    text-transform: none;
+    letter-spacing: 0.5px;
+    color: var(--green-bright);
+    background: var(--bg-panel-2);
+    border: 1px solid var(--border);
+    padding: 7px 9px;
+  }
+  .cselect-trigger:hover {
+    background: var(--green-dark);
+    border-color: var(--green-dim);
+    box-shadow: 0 0 8px rgba(57, 255, 20, 0.25);
+  }
+  .cselect.open .cselect-trigger {
+    border-color: var(--green);
+    box-shadow: 0 0 10px rgba(57, 255, 20, 0.4);
+  }
+  .cselect-arrow { color: var(--green); line-height: 1; transition: transform 0.15s; }
+  .cselect.open .cselect-arrow { transform: rotate(180deg); }
+  .cselect-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: var(--bg-panel-2);
+    border: 1px solid var(--green-dim);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.7), 0 0 12px rgba(57,255,20,0.2);
+    max-height: 220px;
+    overflow-y: auto;
+    display: none;
+  }
+  .cselect.open .cselect-menu { display: block; }
+  .cselect-option {
+    padding: 7px 9px;
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .cselect-option + .cselect-option { border-top: 1px solid rgba(29, 74, 29, 0.4); }
+  .cselect-option:hover,
+  .cselect-option.active {
+    background: var(--green-dark);
+    color: var(--green-bright);
+    text-shadow: 0 0 5px var(--green);
+  }
+
+  .status {
+    margin-top: auto;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+  .status .ok { color: var(--green-bright); text-shadow: 0 0 5px var(--green); }
+</style>
+</head>
+<body>
+  <div class="titlebar">
+    <div class="dots">
+      <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+    </div>
+    <span class="title">GAME OF LIFE — CONSOLE</span>
+    <span class="tag">frontend design mockup</span>
+  </div>
+
+  <div class="main">
+    <!-- Field -->
+    <section class="field">
+      <div class="field-header">
+        <span class="stat">GEN <b id="stat-gen">0</b></span>
+        <span class="stat">POP <b id="stat-pop">0</b></span>
+        <span class="stat">RULE <b id="stat-rule">Conway's Life</b></span>
+        <span class="stat">BORDER <b id="stat-border">toroid</b></span>
+        <span class="stat">SIZE <b id="stat-size">60×60</b></span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="field" width="600" height="600"></canvas>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <aside class="panel">
+      <h2>Simulation</h2>
+      <div class="group">
+        <div class="row">
+          <button id="btn-run" class="primary">▶ Run</button>
+          <button id="btn-refill">Refill</button>
+        </div>
+      </div>
+
+      <h2>Rule</h2>
+      <div class="group">
+        <select id="sel-rule"></select>
+      </div>
+
+      <h2>Speed</h2>
+      <div class="group">
+        <div class="row">
+          <input id="rng-speed" type="range" min="1" max="30" value="10" />
+          <span class="speed-val" id="speed-val">10</span>
+        </div>
+      </div>
+
+      <h2>Border</h2>
+      <div class="group">
+        <select id="sel-border">
+          <option value="toroid" selected>Toroid (wrap)</option>
+          <option value="death">Death (edge)</option>
+        </select>
+      </div>
+
+      <h2>Field size</h2>
+      <div class="group">
+        <select id="sel-size">
+          <option value="20">20 × 20</option>
+          <option value="30">30 × 30</option>
+          <option value="40">40 × 40</option>
+          <option value="50">50 × 50</option>
+          <option value="60" selected>60 × 60</option>
+          <option value="80">80 × 80</option>
+          <option value="100">100 × 100</option>
+        </select>
+      </div>
+
+      <h2>Pattern</h2>
+      <div class="group">
+        <select id="sel-pattern"></select>
+      </div>
+
+      <div class="status">
+        <div>STATUS: <span class="ok" id="status">READY</span></div>
+        <div>PROTOCOL: WS /ws · full-grid state</div>
+        <div>NOTE: mockup — simulation runs locally here; production computes on the Go backend.</div>
+      </div>
+    </aside>
+  </div>
+
+<script>
+/* ============================================================
+   Design mockup only. The real app renders backend-computed
+   state; this local simulation exists purely to preview the UI.
+   ============================================================ */
+
+const RULES = [
+  { name: "Conway's Life",         code: "B3/S23" },
+  { name: "HighLife",              code: "B36/S23" },
+  { name: "Day & Night",           code: "B3678/S34678" },
+  { name: "Seeds",                 code: "B2/S" },
+  { name: "Life without Death",    code: "B3/S012345678" },
+  { name: "Replicator",            code: "B1357/S1357" },
+];
+
+const PATTERNS = {
+  random:        { name: "Random (~30%)", rows: null },
+  glider:        { name: "Glider", rows: [".O.", "..O", "OOO"] },
+  gosper:        { name: "Gosper Glider Gun", rows: [
+    "........................O...........",
+    "......................O.O...........",
+    "............OO......OO............OO",
+    "...........O...O....OO............OO",
+    "OO........O.....O...OO..............",
+    "OO........O...O.OO....O.O...........",
+    "..........O.....O.......O...........",
+    "...........O...O.....................",
+    "............OO.......................",
+  ]},
+  pulsar:        { name: "Pulsar", rows: [
+    "..OOO...OOO..",
+    ".............",
+    "O....O.O....O",
+    "O....O.O....O",
+    "O....O.O....O",
+    "..OOO...OOO..",
+    ".............",
+    "..OOO...OOO..",
+    "O....O.O....O",
+    "O....O.O....O",
+    "O....O.O....O",
+    ".............",
+    "..OOO...OOO..",
+  ]},
+  lwss:          { name: "Lightweight Spaceship", rows: [".O..O", "O....", "O...O", "OOOO."] },
+  pentadecathlon:{ name: "Pentadecathlon", rows: [
+    ".O.", "OOO", ".O.", ".O.", "OOO", ".O.", ".O.", "OOO", ".O.",
+  ]},
+  rpentomino:    { name: "R-pentomino", rows: [".OO", "OO.", ".O."] },
+};
+
+const canvas = document.getElementById("field");
+const ctx = canvas.getContext("2d");
+
+const state = {
+  w: 60, h: 60,
+  cells: new Uint8Array(60 * 60),
+  generation: 0,
+  rule: RULES[0],
+  border: "toroid",
+  running: false,
+  speed: 10,
+  pattern: "random",
+  timer: null,
+};
+
+/* ---------- rule parsing ---------- */
+function parseRule(code) {
+  const m = code.match(/B([0-8]*)\/S([0-8]*)/);
+  return {
+    birth: new Set((m[1] || "").split("").map(Number)),
+    survive: new Set((m[2] || "").split("").map(Number)),
+  };
+}
+
+/* ---------- grid helpers ---------- */
+function idx(x, y) { return y * state.w + x; }
+
+function clearGrid() { state.cells.fill(0); }
+
+function randomFill(density = 0.3) {
+  clearGrid();
+  for (let i = 0; i < state.cells.length; i++) {
+    state.cells[i] = Math.random() < density ? 1 : 0;
+  }
+}
+
+function stampPattern(rows) {
+  clearGrid();
+  const ph = rows.length;
+  const pw = Math.max(...rows.map(r => r.length));
+  const ox = Math.floor((state.w - pw) / 2);
+  const oy = Math.floor((state.h - ph) / 2);
+  for (let y = 0; y < ph; y++) {
+    for (let x = 0; x < rows[y].length; x++) {
+      if (rows[y][x] === "O") {
+        const cx = ox + x, cy = oy + y;
+        if (cx >= 0 && cy >= 0 && cx < state.w && cy < state.h) {
+          state.cells[idx(cx, cy)] = 1;
+        }
+      }
+    }
+  }
+}
+
+function applyPattern(key) {
+  state.pattern = key;
+  if (key === "random") randomFill();
+  else stampPattern(PATTERNS[key].rows);
+  state.generation = 0;
+}
+
+/* ---------- evolution (toroid / death borders) ---------- */
+function nextGen() {
+  const { birth, survive } = parseRule(state.rule.code);
+  const w = state.w, h = state.h;
+  const next = new Uint8Array(state.cells.length);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          let nx = x + dx, ny = y + dy;
+          if (state.border === "toroid") {
+            nx = (nx + w) % w;
+            ny = (ny + h) % h;
+          } else {
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          }
+          n += state.cells[idx(nx, ny)];
+        }
+      }
+      const alive = state.cells[idx(x, y)] === 1;
+      next[idx(x, y)] = alive ? (survive.has(n) ? 1 : 0) : (birth.has(n) ? 1 : 0);
+    }
+  }
+  state.cells = next;
+  state.generation++;
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  const w = state.w, h = state.h;
+  canvas.width = w;
+  canvas.height = h;
+  ctx.fillStyle = "#040804";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#39ff14";
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (state.cells[idx(x, y)] === 1) ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // stat readout
+  let pop = 0;
+  for (let i = 0; i < state.cells.length; i++) pop += state.cells[i];
+  document.getElementById("stat-gen").textContent = state.generation;
+  document.getElementById("stat-pop").textContent = pop;
+  document.getElementById("stat-rule").textContent = state.rule.name;
+  document.getElementById("stat-border").textContent = state.border;
+  document.getElementById("stat-size").textContent = `${w}×${h}`;
+}
+
+/* ---------- run / pause ---------- */
+function startTimer() {
+  stopTimer();
+  state.timer = setInterval(() => { nextGen(); render(); }, Math.max(30, 1000 / state.speed));
+}
+
+function stopTimer() {
+  if (state.timer) { clearInterval(state.timer); state.timer = null; }
+}
+
+function setRunning(run) {
+  state.running = run;
+  if (run) { startTimer(); } else { stopTimer(); }
+  const btn = document.getElementById("btn-run");
+  btn.textContent = run ? "❚❚ Pause" : "▶ Run";
+  btn.classList.toggle("primary", !run);
+  document.getElementById("status").textContent = run ? "RUNNING" : "PAUSED";
+}
+
+/* ---------- size change ---------- */
+function setSize(n) {
+  state.w = n; state.h = n;
+  state.cells = new Uint8Array(n * n);
+  applyPattern(state.pattern);
+}
+
+/* ---------- UI wiring ---------- */
+function fillSelect(id, items, valueKey, labelFn) {
+  const el = document.getElementById(id);
+  el.innerHTML = "";
+  items.forEach(it => {
+    const opt = document.createElement("option");
+    opt.value = valueKey(it);
+    opt.textContent = labelFn(it);
+    el.appendChild(opt);
+  });
+}
+
+fillSelect("sel-rule", RULES, r => r.code, r => `${r.name} (${r.code})`);
+fillSelect("sel-pattern", Object.entries(PATTERNS), ([k]) => k, ([, p]) => p.name);
+
+/* ---------- custom stylized dropdowns ---------- */
+function initSelect(id) {
+  const sel = document.getElementById(id);
+  const wrap = document.createElement("div");
+  wrap.className = "cselect";
+  sel.parentNode.insertBefore(wrap, sel);
+  wrap.appendChild(sel);
+  sel.style.display = "none";
+
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "cselect-trigger";
+  const label = document.createElement("span");
+  label.className = "cselect-label";
+  const arrow = document.createElement("span");
+  arrow.className = "cselect-arrow";
+  arrow.textContent = "▾";
+  trigger.appendChild(label);
+  trigger.appendChild(arrow);
+
+  const menu = document.createElement("div");
+  menu.className = "cselect-menu";
+
+  function refresh() {
+    label.textContent = sel.options[sel.selectedIndex].textContent;
+    menu.querySelectorAll(".cselect-option").forEach(o => {
+      o.classList.toggle("active", o.dataset.value === sel.value);
+    });
+  }
+
+  [...sel.options].forEach(opt => {
+    const item = document.createElement("div");
+    item.className = "cselect-option";
+    item.dataset.value = opt.value;
+    item.textContent = opt.textContent;
+    item.addEventListener("click", () => {
+      sel.value = opt.value;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      wrap.classList.remove("open");
+      refresh();
+    });
+    menu.appendChild(item);
+  });
+
+  trigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const wasOpen = wrap.classList.contains("open");
+    closeAllSelects();
+    if (!wasOpen) wrap.classList.add("open");
+  });
+
+  wrap.appendChild(trigger);
+  wrap.appendChild(menu);
+  refresh();
+  return wrap;
+}
+
+function closeAllSelects() {
+  document.querySelectorAll(".cselect.open").forEach(w => w.classList.remove("open"));
+}
+document.addEventListener("click", () => closeAllSelects());
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeAllSelects(); });
+
+initSelect("sel-rule");
+initSelect("sel-border");
+initSelect("sel-size");
+initSelect("sel-pattern");
+
+document.getElementById("btn-run").addEventListener("click", () => setRunning(!state.running));
+document.getElementById("btn-refill").addEventListener("click", () => { setRunning(false); applyPattern(state.pattern); render(); });
+
+document.getElementById("sel-rule").addEventListener("change", e => {
+  state.rule = RULES.find(r => r.code === e.target.value);
+  render();
+});
+document.getElementById("sel-border").addEventListener("change", e => {
+  state.border = e.target.value;
+  render();
+});
+document.getElementById("sel-size").addEventListener("change", e => {
+  setSize(parseInt(e.target.value, 10));
+  render();
+});
+document.getElementById("sel-pattern").addEventListener("change", e => {
+  applyPattern(e.target.value);
+  render();
+});
+document.getElementById("rng-speed").addEventListener("input", e => {
+  state.speed = parseInt(e.target.value, 10);
+  document.getElementById("speed-val").textContent = state.speed;
+  if (state.running) startTimer();
+});
+
+/* ---------- boot ---------- */
+applyPattern("random");
+render();
+</script>
+</body>
+</html>
