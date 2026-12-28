@@ -85,7 +85,15 @@ A real-time web application with a React + Vite single-page frontend and a Go ba
 
 ## Documentation
 
-No user-facing project documentation yet.
+| Document | Path | Description |
+|----------|------|-------------|
+| README | `README.md` | Project landing page |
+| Getting Started | `docs/getting-started.md` | Installation, setup, first steps |
+| Architecture | `docs/architecture.md` | Project structure and patterns |
+| Protocol | `docs/protocol.md` | WebSocket messages, state frames, catalogs |
+| Controls | `docs/controls.md` | Controls and simulation semantics |
+| Configuration | `docs/configuration.md` | Environment variables, static/origin settings |
+| Testing | `docs/testing.md` | Backend/frontend test commands and coverage |
 
 ## AI Context Files
 

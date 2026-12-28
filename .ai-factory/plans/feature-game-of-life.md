@@ -164,7 +164,7 @@ Design reference: `web/frontend-mockup.html` — console/phosphor style, layout 
   - Files: any fixes across `internal/**` and `web/src/**`
   - Run backend + built frontend; verify protocol round-trips, all controls, reconnect-from-fresh; fix defects found
   - Logging: INFO on verification steps; DEBUG on failures
-- [ ] Task 19: Documentation checkpoint (`/aif-docs`)
+- [x] Task 19: Documentation checkpoint (`/aif-docs`)
   - Files: `README.md`, `docs/**`
   - Document the simulator, protocol, controls, and how to run backend/frontend
   - Logging: none
