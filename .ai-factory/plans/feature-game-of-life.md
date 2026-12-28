@@ -125,7 +125,7 @@ Open questions resolved by user-approved defaults (planning decisions; confirmed
   - Logging: INFO on control changes (rule/border/size/pattern); DEBUG on step
 
 ### Phase 4: Backend Tests
-- [ ] Task 11: Write backend unit and protocol tests
+- [x] Task 11: Write backend unit and protocol tests
   - Files: `internal/service/rules_test.go`, `internal/service/evolution_test.go`, `internal/service/patterns_test.go`, `internal/service/game_service_test.go`, `internal/controller/websocket_controller_test.go`
   - Cover: 6 rules × 2 borders, centered stamping, random-fill density, generation-reset semantics, no-overlap step/state
   - Logging: INFO on test-run results (`go test ./...`); DEBUG on individual assertions
