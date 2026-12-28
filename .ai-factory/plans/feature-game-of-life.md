@@ -131,11 +131,11 @@ Open questions resolved by user-approved defaults (planning decisions; confirmed
   - Logging: INFO on test-run results (`go test ./...`); DEBUG on individual assertions
 
 ### Phase 5: Frontend Foundation
-- [ ] Task 12: Scaffold Vite + React + TypeScript app and shared types
+- [x] Task 12: Scaffold Vite + React + TypeScript app and shared types
   - Files: `web/package.json`, `web/vite.config.ts`, `web/tsconfig.json`, `web/index.html`, `web/src/main.tsx`, `web/src/types/messages.ts`
   - Mirror the backend DTO field names in TypeScript types
   - Logging: INFO on app bootstrap (`[app] mounted`)
-- [ ] Task 13: Implement WebSocket client service and React hooks
+- [x] Task 13: Implement WebSocket client service and React hooks
   - Files: `web/src/services/websocketClient.ts`, `web/src/hooks/useWebSocket.ts`, `web/src/hooks/useSimulation.ts`
   - Connect/send/reconnect/parse + connection state; hook holds latest `state` and paces `step` (no overlap)
   - Logging: DEBUG on connect/disconnect/reconnect; ERROR on parse/send failure
