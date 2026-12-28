@@ -93,15 +93,15 @@ Open questions resolved by user-approved defaults (planning decisions; confirmed
   - Logging: INFO on connection-state create/delete; WARN on missing-key access
 
 ### Phase 2: WebSocket Transport
-- [ ] Task 4: Implement the connection hub
+- [x] Task 4: Implement the connection hub
   - Files: `internal/controller/hub.go`
   - Hub registers connections, serializes per-connection writes (buffered channel per conn), `SendError`/`Send`/broadcast
   - Logging: INFO on connect/disconnect; DEBUG on message routing
-- [ ] Task 5: Implement route, controller, and origin middleware
+- [x] Task 5: Implement route, controller, and origin middleware
   - Files: `internal/route/routes.go`, `internal/controller/websocket_controller.go`, `internal/middleware/origin.go`
   - Controller upgrades connection, reads frames, decodes/validates JSON, dispatches to service, encodes `state`/error responses
   - Logging: INFO on upgrade/close; WARN on invalid payload; ERROR on write failure
-- [ ] Task 6: Wire composition root and server startup
+- [x] Task 6: Wire composition root and server startup
   - Files: `cmd/server/main.go`
   - Construct repository → service → hub → controller → routes; serve `/ws`; optionally serve `web/dist`
   - Logging: INFO on server start (addr, LOG_LEVEL, static-serve path)
