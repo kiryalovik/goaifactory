@@ -107,19 +107,19 @@ Open questions resolved by user-approved defaults (planning decisions; confirmed
   - Logging: INFO on server start (addr, LOG_LEVEL, static-serve path)
 
 ### Phase 3: Game Engine
-- [ ] Task 7: Implement rule parsing and rule catalog
+- [x] Task 7: Implement rule parsing and rule catalog
   - Files: `internal/service/rules.go`
   - Parse `B.../S...` codes into birth/survive sets; catalog of 6 rules (name + code); `RuleByName` lookup
   - Logging: DEBUG on rule parse/selection
-- [ ] Task 8: Implement generation evolution with borders
+- [x] Task 8: Implement generation evolution with borders
   - Files: `internal/service/evolution.go`
   - `Next(grid, rule, border)` computing neighbor counts; toroid wraps edges, death treats out-of-bounds as dead
   - Logging: DEBUG on step (generation number)
-- [ ] Task 9: Implement pattern catalog, stamping, and random fill
+- [x] Task 9: Implement pattern catalog, stamping, and random fill
   - Files: `internal/service/patterns.go`
   - 6 preset figures (coordinates), centered `Stamp`, `RandomFill` (~30% density)
   - Logging: DEBUG on pattern/size change
-- [ ] Task 10: Implement game service orchestration
+- [x] Task 10: Implement game service orchestration
   - Files: `internal/service/game_service.go`
   - `Step`, `SetRule`, `SetBorder`, `SetSize`, `SetPattern` with the exact semantics from Decisions (immediate apply vs generation reset)
   - Logging: INFO on control changes (rule/border/size/pattern); DEBUG on step
