@@ -79,15 +79,15 @@ Open questions resolved by user-approved defaults (planning decisions; confirmed
 ## Tasks
 
 ### Phase 1: Backend Foundation
-- [ ] Task 1: Initialize Go module and layered package skeleton
+- [x] Task 1: Initialize Go module and layered package skeleton
   - Files: `go.mod`, `go.sum`, `cmd/server/main.go` (stub), package files under `internal/{model,repository,service,controller,route,middleware}/`
   - Add `github.com/gorilla/websocket` dependency; module path `github.com/kiryalovik/goaifactory`
   - Logging: INFO on startup (`[server] initialized`)
-- [ ] Task 2: Implement domain model and protocol DTOs
+- [x] Task 2: Implement domain model and protocol DTOs
   - Files: `internal/model/game.go` (Grid, Cell, Border, Rule, Pattern, Simulation), `internal/model/message.go` (request/response/error DTOs)
   - Include `Validate()` methods and JSON tags matching the protocol field names
   - Logging: none at model layer (validation errors surfaced by callers)
-- [ ] Task 3: Implement in-memory simulation repository
+- [x] Task 3: Implement in-memory simulation repository
   - Files: `internal/repository/simulation_repository.go`
   - `SimulationRepository` interface + `InMemorySimulationRepository` (mutex-guarded map keyed by connection ID, copy-on-read, delete on disconnect)
   - Logging: INFO on connection-state create/delete; WARN on missing-key access
